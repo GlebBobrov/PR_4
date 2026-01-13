@@ -1,18 +1,17 @@
 document.addEventListener('DOMContentLoaded', function () {
+    const btnOpenModal = document.querySelector('#btnOpenModal');
+    const modalBlock = document.querySelector('#modalBlock');
+    const closeModal = document.querySelector('#closeModal');
+    const questionTitle = document.querySelector('#question');
+    const formAnswers = document.querySelector('#formAnswers');
+    const burgerBtn = document.getElementById('burger');
+    const nextButton = document.querySelector('#next');
+    const prevButton = document.querySelector('#prev');
+    const sendButton = document.querySelector('#send');
 
-  const btnOpenModal = document.querySelector('#btnOpenModal');
-  const modalBlock = document.querySelector('#modalBlock');
-  const closeModal = document.querySelector('#closeModal');
-  const questionTitle = document.querySelector('#question');
-  const formAnswers = document.querySelector('#formAnswers');
-  const nextButton = document.querySelector('#next');
-  const prevButton = document.querySelector('#prev');
-
-const questions = [
-    {
+    const questions = [{
         question: "Якого кольору бургер?",
-        answers: [
-            {
+        answers: [{
                 title: 'Стандарт',
                 url: './image/burger.png'
             },
@@ -25,8 +24,7 @@ const questions = [
     },
     {
         question: "З якого м'яса котлета?",
-        answers: [
-            {
+        answers: [{
                 title: 'Курка',
                 url: './image/chickenMeat.png'
             },
@@ -43,8 +41,7 @@ const questions = [
     },
     {
         question: "Додаткові інгредієнти ?",
-        answers: [
-            {
+        answers: [{
                 title: 'Помідор',
                 url: './image/tomato.png'
             },
@@ -65,8 +62,7 @@ const questions = [
     },
     {
         question: "Додати соус?",
-        answers: [
-            {
+        answers: [{
                 title: 'Часниковий',
                 url: './image/sauce1.png'
             },
@@ -83,53 +79,125 @@ const questions = [
     }
 ];
 
-  let currentQuestion = 0;
-
-  btnOpenModal.addEventListener('click', () => {
-    modalBlock.classList.add('d-block');
-    renderQuestion(currentQuestion);
-  });
-
-  closeModal.addEventListener('click', () => {
-    modalBlock.classList.remove('d-block');
-  });
-
-  function renderAnswers(index) {
-    formAnswers.innerHTML = '';
-    questions[index].answers.forEach((answer, i) => {
-      const answerItem = document.createElement('div');
-      answerItem.classList.add('answers-item', 'd-flex', 'flex-column');
-      answerItem.innerHTML = `
-        <input type="radio" id="answerItem${i}" name="answer" class="d-none">
-        <label for="answerItem${i}" class="d-flex flex-column justify-content-between">
-          <img class="answerImg" src="${answer.url}" alt="${answer.title}">
-          <span>${answer.title}</span>
-        </label>
-      `;
-      formAnswers.appendChild(answerItem);
+    btnOpenModal.addEventListener('click', () => {
+        modalBlock.classList.add('d-block');
+        playTest();
     });
-  }
 
-  function renderQuestion(index) {
-    questionTitle.textContent = questions[index].question;
-    renderAnswers(index);
+    
+    closeModal.addEventListener('click', () => {
+        modalBlock.classList.remove('d-block');
+    });
 
-    prevButton.disabled = index === 0;
-    nextButton.disabled = index === questions.length - 1;
-  }
+    const playTest = () => {
+        
+        const finalAnswers = [];
+        let numberQuestion = 0;
 
-  nextButton.addEventListener('click', () => {
-    if (currentQuestion < questions.length - 1) {
-      currentQuestion++;
-      renderQuestion(currentQuestion);
-    }
-  });
+        const renderAnswers = (index) => {          
+            questions[index].answers.forEach((answer) => {
+                const answerItem = document.createElement('div');
+                
+                answerItem.classList.add('answers-item', 'd-flex', 'justify-content-center');
 
-  prevButton.addEventListener('click', () => {
-    if (currentQuestion > 0) {
-      currentQuestion--;
-      renderQuestion(currentQuestion);
-    }
-  });
+                answerItem.innerHTML = `
+                <input type="${questions[index].type}" id="${answer.title}" name="answer" class="d-none" value="${answer.title}">
+                <label for="${answer.title}" class="d-flex flex-column justify-content-between">
+                <img class="answerImg" src="${ answer.url }" alt="burger">
+                <span>${ answer.title }</span>
+                </label>
+                `;
 
+                formAnswers.appendChild(answerItem);
+            })
+        }
+
+    const renderQuestions = (indexQuestion) => {
+        formAnswers.innerHTML = '';
+
+        switch (true) {
+            case (numberQuestion >= 0 && numberQuestion < questions.length):
+                questionTitle.textContent = questions[indexQuestion].question;
+                renderAnswers(indexQuestion);
+
+                nextButton.classList.remove('d-none');
+                prevButton.classList.remove('d-none');
+                sendButton.classList.add('d-none');
+
+                if (numberQuestion === 0) {
+                    prevButton.classList.add('d-none');
+                }
+                break;
+
+            case (numberQuestion === questions.length):
+                questionTitle.textContent = "Введіть свій номер телефону";
+
+                nextButton.classList.add('d-none');
+                prevButton.classList.add('d-none');
+                sendButton.classList.remove('d-none');
+
+                formAnswers.innerHTML = `
+                    <div class="form-group">
+                        <label for="numberPhone">Enter your number</label>
+                        <input type="phone" class="form-control" id="numberPhone">
+                    </div>
+                `;
+                break;
+
+            case (numberQuestion === questions.length + 1):
+                questionTitle.textContent = "";
+                formAnswers.textContent = 'Дякую за проходження тесту!';
+
+                setTimeout(() => {
+                    modalBlock.classList.remove('d-block');
+                }, 2000);
+                break;
+
+            default:
+                console.warn("Некоректний номер питання:", numberQuestion);
+        }
+    };
+
+        renderQuestions(numberQuestion);
+
+        const checkAnswer = () => {
+            const obj = {};
+            const inputs = [...formAnswers.elements].filter((input) => input.checked || input.id === 'numberPhone')
+            console.log(inputs);
+
+            inputs.forEach((input, index) => {    
+                if(numberQuestion >= 0 && numberQuestion <= questions.length - 1){
+                    obj[`${index}_${questions[numberQuestion].question}`] = input.value
+                }
+
+                if(numberQuestion === questions.length){
+                    obj[`Номер телефону`] = input.value
+                }
+            })
+
+            finalAnswers.push(obj)
+            console.log(finalAnswers);
+            
+        }
+
+        nextButton.onclick = () => {
+            checkAnswer();
+            numberQuestion++;
+            renderQuestions(numberQuestion);
+        }
+
+        prevButton.onclick = () => {
+            numberQuestion--;
+            renderQuestions(numberQuestion);
+        }
+
+        sendButton.onclick = () => {
+            checkAnswer();
+            numberQuestion++;
+            renderQuestions(numberQuestion);
+            console.log(finalAnswers);
+        }
+    };
 });
+
+
