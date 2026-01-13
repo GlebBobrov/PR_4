@@ -1,3 +1,8 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-analytics.js";
+import { push } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+
 document.addEventListener('DOMContentLoaded', function () {
     const btnOpenModal = document.querySelector('#btnOpenModal');
     const modalBlock = document.querySelector('#modalBlock');
@@ -8,80 +13,46 @@ document.addEventListener('DOMContentLoaded', function () {
     const nextButton = document.querySelector('#next');
     const prevButton = document.querySelector('#prev');
     const sendButton = document.querySelector('#send');
+    
+    // Инициализация Firebase один раз при загрузке страницы
+    const firebaseConfig = {
+        apiKey: "AIzaSyAYMg_m0kph8ZCrMcFNWEmcK5q0J6sl3nk",
+        authDomain: "burgproject.firebaseapp.com",
+        databaseURL: "https://burgproject-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "burgproject",
+        storageBucket: "burgproject.firebasestorage.app",
+        messagingSenderId: "700330613470",
+        appId: "1:700330613470:web:8fe4e6088a72b32f4c004f",
+        measurementId: "G-N99BT016MM"
+    };
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const db = getDatabase(app);
+    const questionsRef = ref(db, 'questions');
 
-    const questions = [{
-        question: "Якого кольору бургер?",
-        answers: [{
-                title: 'Стандарт',
-                url: './image/burger.png'
-            },
-            {
-                title: 'Чорний',
-                url: './image/burgerBlack.png'
-            }
-        ],
-        type: 'radio'
-    },
-    {
-        question: "З якого м'яса котлета?",
-        answers: [{
-                title: 'Курка',
-                url: './image/chickenMeat.png'
-            },
-            {
-                title: 'Яловичина',
-                url: './image/beefMeat.png'
-            },
-            {
-                title: 'Свинина',
-                url: './image/porkMeat.png'
-            }
-        ],
-        type: 'radio'
-    },
-    {
-        question: "Додаткові інгредієнти ?",
-        answers: [{
-                title: 'Помідор',
-                url: './image/tomato.png'
-            },
-            {
-                title: 'Огірок',
-                url: './image/cucumber.png'
-            },
-            {
-                title: 'Салат',
-                url: './image/salad.png'
-            },
-            {
-                title: 'Цибуля',
-                url: './image/onion.png'
-            }
-        ],
-        type: 'checkbox'
-    },
-    {
-        question: "Додати соус?",
-        answers: [{
-                title: 'Часниковий',
-                url: './image/sauce1.png'
-            },
-            {
-                title: 'Томатний',
-                url: './image/sauce2.png'
-            },
-            {
-                title: 'Гірчичний',
-                url: './image/sauce3.png'
-            }
-        ],
-        type: 'radio'
+    const getData = () => {
+        formAnswers.textContent = 'LOAD';
+
+        setTimeout(() => {
+            get(questionsRef)
+                .then(snapshot => {
+                    if (snapshot.exists()) {
+                        playTest(snapshot.val());
+                    } else {
+                        formAnswers.textContent = 'Нет данных по вопросам';
+                    }
+                })
+                .catch(error => {
+                    formAnswers.textContent = 'Ошибка при получении данных!';
+                    console.error(error);
+                });
+        }, 1000);
     }
-];
+
 
     btnOpenModal.addEventListener('click', () => {
         modalBlock.classList.add('d-block');
-        playTest();
+        getData();
     });
 
     
@@ -89,7 +60,7 @@ document.addEventListener('DOMContentLoaded', function () {
         modalBlock.classList.remove('d-block');
     });
 
-    const playTest = () => {
+    const playTest = (questions) => {
         
         const finalAnswers = [];
         let numberQuestion = 0;
@@ -130,7 +101,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 break;
 
             case (numberQuestion === questions.length):
-                questionTitle.textContent = "Введіть свій номер телефону";
+                questionTitle.textContent = "Введите ваш номер телефона";
 
                 nextButton.classList.add('d-none');
                 prevButton.classList.add('d-none');
@@ -154,7 +125,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 break;
 
             default:
-                console.warn("Некоректний номер питання:", numberQuestion);
+                console.warn("Некорректный номер вопроса:", numberQuestion);
         }
     };
 
@@ -171,7 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
 
                 if(numberQuestion === questions.length){
-                    obj[`Номер телефону`] = input.value
+                    obj[`Номер телефона`] = input.value
                 }
             })
 
@@ -195,7 +166,11 @@ document.addEventListener('DOMContentLoaded', function () {
             checkAnswer();
             numberQuestion++;
             renderQuestions(numberQuestion);
-            console.log(finalAnswers);
+
+            const contactsRef = ref(db, 'contacts');
+            push(contactsRef, finalAnswers)
+                .then(() => console.log('Данные отправлены:', finalAnswers))
+                .catch(err => console.error('Ошибка отправки:', err));
         }
     };
 });
